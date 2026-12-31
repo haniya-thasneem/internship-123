@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Internship Diary Manager | Haniya Thasneem (4PM24CS403)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Custom Styles & Print Media Queries -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Smooth tab transitions */
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean Print / PDF Styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .tab-panel {
+        display: block !important;
+        opacity: 1 !important;
+        transform: none !important;
+        margin-bottom: 1.5rem;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
+        box-shadow: none !important;
+      }
+      .border {
+        border-color: #cbd5e1 !important;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 8px;
+        text-align: left;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alert()/confirm() used) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900" id="confirmTitle">Confirm Action</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-6" id="confirmMessage">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Internship Diary Manager</h1>
+            <p class="text-xs text-slate-500 font-medium">VTU 2022 Scheme &bull; BCS504L Web Technology Lab (Part B)</p>
+          </div>
+        </div>
+
+        <!-- Student Badge -->
+        <div class="flex items-center gap-2.5 bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2 self-start md:self-auto">
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+            HT
+          </div>
+          <div class="leading-tight">
+            <div class="text-xs sm:text-sm font-bold text-indigo-950">Haniya Thasneem</div>
+            <div class="text-[11px] font-semibold text-indigo-600 tracking-wide">4PM24CS403 &bull; 5th Sem CSE 'C'</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-1 overflow-x-auto pb-2 -mx-1 px-1" aria-label="Tabs">
+        <button data-tab="dashboard" class="nav-tab active shrink-0 px-4 py-2 text-sm font-semibold rounded-xl transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          Profile / Dashboard
+        </button>
+        <button data-tab="logbook" class="nav-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-xl transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+          </svg>
+          Daily Logbook
+        </button>
+        <button data-tab="summary" class="nav-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-xl transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+          </svg>
+          Weekly Summary
+        </button>
+        <button data-tab="export" class="nav-tab shrink-0 px-4 py-2 text-sm font-semibold rounded-xl transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+          </svg>
+          Export / Print
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Print-only Official Header -->
+  <div class="print-only max-w-7xl mx-auto px-6 pt-4 pb-2 border-b-2 border-slate-900 mb-6">
+    <div class="text-center">
+      <h1 class="text-xl font-bold uppercase tracking-wide">PES Institute of Technology and Management (PESITM), Shivamogga</h1>
+      <p class="text-sm font-medium text-slate-700">Department of Computer Science and Engineering &bull; VTU 2022 Scheme</p>
+      <h2 class="text-lg font-bold mt-2 underline">INTERNSHIP DIARY & LOGBOOK REPORT</h2>
+    </div>
+    <div class="grid grid-cols-2 gap-2 text-sm mt-4">
+      <div><strong>Student Name:</strong> Haniya Thasneem</div>
+      <div><strong>USN:</strong> 4PM24CS403</div>
+      <div><strong>Date of Birth:</strong> 10 January 2005</div>
+      <div><strong>Semester / Section:</strong> 5th Semester, Section C</div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: PROFILE / DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel active space-y-6">
+      <!-- KPI Progress Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Entries</p>
+            <p id="statTotalEntries" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">Daily logs recorded</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Hours Logged</p>
+            <p id="statTotalHours" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">Target: <span id="statTargetHours">160</span> hrs</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Current Week</p>
+            <p id="statCurrentWeek" class="text-3xl font-extrabold text-violet-600 mt-1">Week 1</p>
+            <p class="text-xs text-slate-500 mt-1">Active internship phase</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Completion</p>
+            <p id="statCompletionPct" class="text-3xl font-extrabold text-amber-600 mt-1">0%</p>
+            <p class="text-xs text-slate-500 mt-1">Based on 160 hr goal</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Progress Bar -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-bold text-slate-800">Overall Internship Progress</h3>
+          <span id="progressBarLabel" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">0 / 160 Hours (0%)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBarFill" class="h-full bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-400 font-medium mt-2">
+          <span>Start (0 hrs)</span>
+          <span>Milestone 1 (40 hrs)</span>
+          <span>Mid-term (80 hrs)</span>
+          <span>Milestone 3 (120 hrs)</span>
+          <span>Complete (160 hrs)</span>
+        </div>
+      </div>
+
+      <!-- Student & Internship Profile Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Fixed Academic Student Profile Card -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-2xl font-extrabold shadow-inner">
+                HT
+              </div>
+              <div>
+                <h2 class="text-xl font-bold leading-tight">Haniya Thasneem</h2>
+                <p class="text-indigo-100 text-sm font-medium mt-0.5">USN: 4PM24CS403</p>
+                <span class="inline-block mt-1.5 text-[11px] font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">
+                  B.E. Computer Science &amp; Engineering
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Student Academic Details</h3>
+            <dl class="divide-y divide-slate-100 text-sm">
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">Student Name</dt>
+                <dd class="text-slate-900 font-semibold text-right">Haniya Thasneem</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">USN</dt>
+                <dd class="text-slate-900 font-semibold text-right">4PM24CS403</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">Date of Birth</dt>
+                <dd class="text-slate-900 font-semibold text-right">10 January 2005</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">Semester &amp; Branch</dt>
+                <dd class="text-slate-900 font-semibold text-right">5th Sem, CSE (Section C)</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">Institution</dt>
+                <dd class="text-slate-900 font-semibold text-right">PESITM, Shivamogga</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500 font-medium">University Scheme</dt>
+                <dd class="text-slate-900 font-semibold text-right">VTU 2022 Scheme</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <!-- Editable Internship Metadata Card -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Internship Metadata</h2>
+              <p class="text-xs text-slate-500">Update your organization, domain, mentor, and schedule (saved automatically).</p>
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              Auto-Saved
+            </span>
+          </div>
+
+          <form id="profileForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="metaCompany" class="block text-xs font-semibold text-slate-600 mb-1.5">Company / Organization Name</label>
+              <input id="metaCompany" type="text" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" placeholder="e.g., TechNova Solutions Pvt. Ltd." />
+            </div>
+
+            <div>
+              <label for="metaDomain" class="block text-xs font-semibold text-slate-600 mb-1.5">Internship Domain</label>
+              <input id="metaDomain" type="text" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" placeholder="e.g., Full-Stack Web Development" />
+            </div>
+
+            <div>
+              <label for="metaMentor" class="block text-xs font-semibold text-slate-600 mb-1.5">Guide / Mentor Name</label>
+              <input id="metaMentor" type="text" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" placeholder="e.g., Prof. A. K. Sharma" />
+            </div>
+
+            <div>
+              <label for="metaStart" class="block text-xs font-semibold text-slate-600 mb-1.5">Start Date</label>
+              <input id="metaStart" type="date" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+            </div>
+
+            <div>
+              <label for="metaEnd" class="block text-xs font-semibold text-slate-600 mb-1.5">End Date</label>
+              <input id="metaEnd" type="date" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end pt-2 no-print">
+              <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                Save Internship Details
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DAILY LOGBOOK ==================== -->
+    <section id="tab-logbook" class="tab-panel space-y-6">
+      <!-- Add / Edit Entry Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 no-print">
+        <div class="flex items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 id="formHeading" class="text-lg font-bold text-slate-900">Add New Diary Entry</h2>
+            <p class="text-xs text-slate-500">Log your daily internship activities, tools used, key learnings, and hours spent.</p>
+          </div>
+          <button id="cancelEditBtn" type="button" class="hidden px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            Cancel Edit
+          </button>
+        </div>
+
+        <form id="entryForm" class="space-y-4">
+          <input type="hidden" id="entryId" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <label for="entryDate" class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+              <input id="entryDate" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+            <div>
+              <label for="entryWeek" class="block text-xs font-semibold text-slate-600 mb-1">Week # *</label>
+              <input id="entryWeek" type="number" min="1" max="52" required placeholder="e.g. 1" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+            <div>
+              <label for="entryDay" class="block text-xs font-semibold text-slate-600 mb-1">Day # *</label>
+              <input id="entryDay" type="number" min="1" max="7" required placeholder="e.g. 1" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+            <div>
+              <label for="entryHours" class="block text-xs font-semibold text-slate-600 mb-1">Hours Spent *</label>
+              <input id="entryHours" type="number" step="0.5" min="0.5" max="24" required placeholder="e.g. 6" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+            <div>
+              <label for="entryStatus" class="block text-xs font-semibold text-slate-600 mb-1">Status *</label>
+              <select id="entryStatus" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none bg-white">
+                <option value="Completed">Completed</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Review">Pending Review</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label for="entryTasks" class="block text-xs font-semibold text-slate-600 mb-1">Tasks Performed *</label>
+              <textarea id="entryTasks" rows="3" required placeholder="Describe the modules built, bugs fixed, or meetings attended..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"></textarea>
+            </div>
+            <div>
+              <label for="entryLearnings" class="block text-xs font-semibold text-slate-600 mb-1">Key Learnings *</label>
+              <textarea id="entryLearnings" rows="3" required placeholder="Summarize concepts, best practices, or takeaways..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"></textarea>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div class="flex-1">
+              <label for="entryTools" class="block text-xs font-semibold text-slate-600 mb-1">Technologies / Tools Used *</label>
+              <input id="entryTools" type="text" required placeholder="e.g., HTML5, Tailwind CSS, JavaScript, Git, VS Code" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+            <button type="submit" id="saveEntryBtn" class="px-6 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition shrink-0">
+              + Add Log Entry
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Search & Filter Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between no-print">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search tasks, tools, or learnings..." class="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <select id="filterWeek" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white outline-none focus:border-indigo-500">
+            <option value="ALL">All Weeks</option>
+          </select>
+          <select id="filterStatus" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white outline-none focus:border-indigo-500">
+            <option value="ALL">All Statuses</option>
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending Review">Pending Review</option>
+          </select>
+          <button id="clearFiltersBtn" type="button" class="px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Logbook Entries List / Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">Internship Daily Logbook</h3>
+          <span id="entryCountBadge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">0 entries</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3.5 whitespace-nowrap">Date / Slot</th>
+                <th class="px-5 py-3.5">Tasks Performed &amp; Key Learnings</th>
+                <th class="px-5 py-3.5">Tools / Tech</th>
+                <th class="px-5 py-3.5 whitespace-nowrap">Hours</th>
+                <th class="px-5 py-3.5 whitespace-nowrap">Status</th>
+                <th class="px-5 py-3.5 text-right no-print whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="entriesTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">No diary entries found</p>
+          <p class="text-xs text-slate-500 mt-1">Try adjusting your search/filters or add a new entry above.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WEEKLY SUMMARY ==================== -->
+    <section id="tab-summary" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-lg font-bold text-slate-900">Weekly Progress Summary</h2>
+        <p class="text-xs text-slate-500 mt-1">Aggregated overview of hours logged, tasks completed, and technologies practiced per week.</p>
+        <div id="weeklySummaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXPORT / PRINT ==================== -->
+    <section id="tab-export" class="tab-panel space-y-6 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Print / PDF Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Print / Save as PDF</h3>
+            <p class="text-sm text-slate-600 mt-2">
+              Generates a clean, academic-ready printout containing your PESITM header, student details (<strong>Haniya Thasneem | 4PM24CS403</strong>), internship metadata, and full daily logbook.
+            </p>
+          </div>
+          <button id="printReportBtn" class="mt-6 w-full py-2.5 px-4 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            Print / Save as PDF
+          </button>
+        </div>
+
+        <!-- Export CSV Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Export Logbook to CSV</h3>
+            <p class="text-sm text-slate-600 mt-2">
+              Download all your internship diary entries as a structured <code>.csv</code> spreadsheet file compatible with Microsoft Excel and Google Sheets.
+            </p>
+          </div>
+          <button id="exportCsvBtn" class="mt-6 w-full py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            Download CSV File
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Reset Utility -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Restore Sample Data</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Reset local browser storage back to the default pre-populated CSE internship entries.</p>
+        </div>
+        <button id="resetDemoBtn" class="px-4 py-2 text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition shrink-0">
+          Restore Default Entries
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto py-5 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        &copy; 2026 <strong class="text-slate-700">Haniya Thasneem (4PM24CS403)</strong> &bull; DOB: 10 January 2005
+      </p>
+      <p class="text-center sm:text-right">
+        BCS504L Web Technology Lab &mdash; Part B (VTU 2022 Scheme) &bull; PESITM, Shivamogga
+      </p>
+    </div>
+  </footer>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        PROFILE: 'internship_profile_4PM24CS403_v1',
+        ENTRIES: 'internship_entries_4PM24CS403_v1'
+      };
+
+      const TARGET_HOURS = 160;
+
+      // Default Internship Metadata
+      const defaultProfile = {
+        company: 'WebCraft Digital Solutions, Shivamogga',
+        domain: 'Full-Stack Web Development',
+        mentor: 'Prof. Rajesh Kumar',
+        startDate: '2026-08-03',
+        endDate: '2026-09-04'
+      };
+
+      // Pre-populated realistic CSE internship entries
+      const defaultEntries = [
+        {
+          id: 'ent-1',
+          date: '2026-08-03',
+          week: 1,
+          day: 1,
+          tasks: 'Attended internship orientation and set up the local development environment including VS Code, Node.js, Git, and GitHub repository branching workflow.',
+          tools: 'VS Code, Git, GitHub, Node.js',
+          learnings: 'Understood corporate Agile workflow, semantic commit messages, and feature branch pull requests.',
+          hours: 6,
+          status: 'Completed'
+        },
+        {
+          id: 'ent-2',
+          date: '2026-08-04',
+          week: 1,
+          day: 2,
+          tasks: 'Designed responsive wireframes and built the landing page layout using semantic HTML5 elements and Tailwind CSS utility classes.',
+          tools: 'HTML5, Tailwind CSS, Figma',
+          learnings: 'Learned mobile-first responsive design patterns, flexbox/grid alignment, and accessibility basics.',
+          hours: 7,
+          status: 'Completed'
+        },
+        {
+          id: 'ent-3',
+          date: '2026-08-06',
+          week: 1,
+          day: 4,
+          tasks: 'Implemented client-side form validation and interactive modal dialogs using vanilla ES6 JavaScript and DOM manipulation.',
+          tools: 'JavaScript (ES6), DOM API, Chrome DevTools',
+          learnings: 'Practiced event delegation, regular expression validation, and debugging asynchronous code.',
+          hours: 6.5,
+          status: 'Completed'
+        },
+        {
+          id: 'ent-4',
+          date: '2026-08-10',
+          week: 2,
+          day: 1,
+          tasks: 'Integrated localStorage persistence for saving user diary entries and built dynamic search and multi-criteria filtering.',
+          tools: 'JavaScript, localStorage API, JSON',
+          learnings: 'Mastered client-side state management, serialization/deserialization, and array filter/map/reduce methods.',
+          hours: 7.5,
+          status: 'Completed'
+        },
+        {
+          id: 'ent-5',
+          date: '2026-08-12',
+          week: 2,
+          day: 3,
+          tasks: 'Created REST API mock endpoints and tested GET/POST/PUT/DELETE requests for student dashboard synchronization.',
+          tools: 'Postman, REST API, Fetch API',
+          learnings: 'Gained practical experience with HTTP status codes, JSON payloads, and error handling using try/catch.',
+          hours: 6,
+          status: 'In Progress'
+        }
+      ];
+
+      let profile = {};
+      let entries = [];
+      let confirmCallback = null;
+
+      // Utility: Escape HTML to prevent XSS
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Utility: Toast Notification
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+          success: 'bg-slate-900 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-400',
+          info: 'bg-indigo-600 text-white border-indigo-400'
+        };
+        const toast = document.createElement('div');
+        toast.className = `px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.success}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateX(12px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Utility: Custom Confirmation Modal
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      // Load state from localStorage safely
+      function loadState() {
+        try {
+          const savedProfile = localStorage.getItem(STORAGE_KEYS.PROFILE);
+          profile = savedProfile ? JSON.parse(savedProfile) : { ...defaultProfile };
+        } catch (err) {
+          profile = { ...defaultProfile };
+        }
+
+        try {
+          const savedEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+          entries = savedEntries ? JSON.parse(savedEntries) : defaultEntries.map(e => ({ ...e }));
+        } catch (err) {
+          entries = defaultEntries.map(e => ({ ...e }));
+        }
+      }
+
+      function saveProfile() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+        } catch (err) {
+          showToast('Failed to save profile to localStorage.', 'error');
+        }
+      }
+
+      function saveEntries() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
+        } catch (err) {
+          showToast('Failed to save entries to localStorage.', 'error');
+        }
+      }
+
+      // Populate Profile Form
+      function renderProfile() {
+        document.getElementById('metaCompany').value = profile.company || '';
+        document.getElementById('metaDomain').value = profile.domain || '';
+        document.getElementById('metaMentor').value = profile.mentor || '';
+        document.getElementById('metaStart').value = profile.startDate || '';
+        document.getElementById('metaEnd').value = profile.endDate || '';
+      }
+
+      // Render KPI Stats & Progress Bar
+      function renderDashboardStats() {
+        const totalEntries = entries.length;
+        const totalHours = entries.reduce((sum, e) => sum + (parseFloat(e.hours) || 0), 0);
+        const maxWeek = entries.length > 0 ? Math.max(...entries.map(e => parseInt(e.week, 10) || 1)) : 1;
+        const pct = Math.min(100, Math.round((totalHours / TARGET_HOURS) * 100));
+
+        document.getElementById('statTotalEntries').textContent = totalEntries;
+        document.getElementById('statTotalHours').textContent = Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1);
+        document.getElementById('statTargetHours').textContent = TARGET_HOURS;
+        document.getElementById('statCurrentWeek').textContent = `Week ${maxWeek}`;
+        document.getElementById('statCompletionPct').textContent = `${pct}%`;
+
+        document.getElementById('progressBarLabel').textContent = `${Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1)} / ${TARGET_HOURS} Hours (${pct}%)`;
+        document.getElementById('progressBarFill').style.width = `${pct}%`;
+      }
+
+      // Populate Week Filter Options
+      function updateWeekFilterOptions() {
+        const select = document.getElementById('filterWeek');
+        const currentValue = select.value;
+        const weeks = [...new Set(entries.map(e => parseInt(e.week, 10)).filter(Boolean))].sort((a, b) => a - b);
+
+        select.innerHTML = '<option value="ALL">All Weeks</option>';
+        weeks.forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = String(w);
+          opt.textContent = `Week ${w}`;
+          select.appendChild(opt);
+        });
+
+        if (weeks.map(String).includes(currentValue)) {
+          select.value = currentValue;
+        }
+      }
+
+      // Render Logbook Table
+      function renderEntries() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const weekFilter = document.getElementById('filterWeek').value;
+        const statusFilter = document.getElementById('filterStatus').value;
+
+        const filtered = entries
+          .filter(entry => {
+            const matchesWeek = weekFilter === 'ALL' || String(entry.week) === weekFilter;
+            const matchesStatus = statusFilter === 'ALL' || entry.status === statusFilter;
+            const haystack = `${entry.tasks} ${entry.tools} ${entry.learnings} ${entry.date}`.toLowerCase();
+            const matchesQuery = !query || haystack.includes(query);
+            return matchesWeek && matchesStatus && matchesQuery;
+          })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        const tbody = document.getElementById('entriesTableBody');
+        const emptyState = document.getElementById('emptyState');
+        document.getElementById('entryCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        const statusBadgeMap = {
+          'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
+          'Pending Review': 'bg-indigo-50 text-indigo-700 border-indigo-200'
+        };
+
+        tbody.innerHTML = filtered.map(entry => {
+          const badgeClass = statusBadgeMap[entry.status] || 'bg-slate-100 text-slate-700 border-slate-200';
+          return `
+            <tr class="hover:bg-slate-50/70 transition align-top">
+              <td class="px-5 py-4 whitespace-nowrap">
+                <div class="font-semibold text-slate-900">${escapeHtml(entry.date)}</div>
+                <div class="text-xs font-medium text-indigo-600 mt-0.5">Week ${escapeHtml(entry.week)} &bull; Day ${escapeHtml(entry.day)}</div>
+              </td>
+              <td class="px-5 py-4 max-w-md">
+                <div class="font-medium text-slate-900 leading-snug">${escapeHtml(entry.tasks)}</div>
+                <div class="text-xs text-slate-500 mt-1.5"><span class="font-semibold text-slate-700">Learning:</span> ${escapeHtml(entry.learnings)}</div>
+              </td>
+              <td class="px-5 py-4">
+                <div class="flex flex-wrap gap-1.5">
+                  ${escapeHtml(entry.tools).split(',').map(t => t.trim()).filter(Boolean).map(tool =>
+                    `<span class="inline-block px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-md">${tool}</span>`
+                  ).join('')}
+                </div>
+              </td>
+              <td class="px-5 py-4 whitespace-nowrap font-bold text-slate-800">${escapeHtml(entry.hours)} hrs</td>
+              <td class="px-5 py-4 whitespace-nowrap">
+                <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full border ${badgeClass}">
+                  ${escapeHtml(entry.status)}
+                </span>
+              </td>
+              <td class="px-5 py-4 whitespace-nowrap text-right no-print">
+                <div class="inline-flex items-center gap-1.5">
+                  <button data-action="edit" data-id="${escapeHtml(entry.id)}" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit Entry">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+                    </svg>
+                  </button>
+                  <button data-action="delete" data-id="${escapeHtml(entry.id)}" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete Entry">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render Weekly Summary Grid
+      function renderWeeklySummary() {
+        const grid = document.getElementById('weeklySummaryGrid');
+        if (entries.length === 0) {
+          grid.innerHTML = '<p class="text-sm text-slate-500 col-span-full">No entries available to summarize yet.</p>';
+          return;
+        }
+
+        const groups = {};
+        entries.forEach(entry => {
+          const w = parseInt(entry.week, 10) || 1;
+          if (!groups[w]) {
+            groups[w] = { week: w, hours: 0, count: 0, completed: 0, tools: new Set() };
+          }
+          groups[w].hours += parseFloat(entry.hours) || 0;
+          groups[w].count += 1;
+          if (entry.status === 'Completed') groups[w].completed += 1;
+          (entry.tools || '').split(',').forEach(t => {
+            const clean = t.trim();
+            if (clean) groups[w].tools.add(clean);
+          });
+        });
+
+        const sortedWeeks = Object.values(groups).sort((a, b) => a.week - b.week);
+        grid.innerHTML = sortedWeeks.map(g => {
+          const pct = Math.min(100, Math.round((g.hours / 40) * 100));
+          return `
+            <div class="rounded-2xl border border-slate-200 p-5 bg-slate-50/50">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-base font-bold text-slate-900">Week ${g.week}</span>
+                <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full">${Number.isInteger(g.hours) ? g.hours : g.hours.toFixed(1)} hrs</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-3">
+                <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 mb-3">
+                <div><strong class="text-slate-900">${g.count}</strong> Log entries</div>
+                <div><strong class="text-emerald-600">${g.completed}</strong> Completed</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[...g.tools].slice(0, 6).map(t => `<span class="px-2 py-0.5 text-[11px] font-medium bg-white border border-slate-200 text-slate-700 rounded-md">${escapeHtml(t)}</span>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderProfile();
+        renderDashboardStats();
+        updateWeekFilterOptions();
+        renderEntries();
+        renderWeeklySummary();
+      }
+
+      // Reset Entry Form to Add Mode
+      function resetEntryForm() {
+        document.getElementById('entryForm').reset();
+        document.getElementById('entryId').value = '';
+        document.getElementById('formHeading').textContent = 'Add New Diary Entry';
+        document.getElementById('saveEntryBtn').textContent = '+ Add Log Entry';
+        document.getElementById('cancelEditBtn').classList.add('hidden');
+        document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+      }
+
+      // Export to CSV
+      function exportToCsv() {
+        if (entries.length === 0) {
+          showToast('No entries to export.', 'info');
+          return;
+        }
+        const headers = ['Date', 'Week', 'Day', 'Tasks Performed', 'Technologies/Tools', 'Key Learnings', 'Hours', 'Status'];
+        const csvCell = val => `"${String(val || '').replace(/"/g, '""')}"`;
+        const rows = entries.map(e => [
+          e.date, e.week, e.day, e.tasks, e.tools, e.learnings, e.hours, e.status
+        ].map(csvCell).join(','));
+
+        const csvContent = [headers.map(csvCell).join(','), ...rows].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Internship_Diary_Haniya_Thasneem_4PM24CS403.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV logbook downloaded successfully!');
+      }
+
+      // Event Listeners Setup
+      function bindEvents() {
+        // Navigation Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            document.querySelectorAll('.nav-tab').forEach(b => {
+              b.classList.remove('active', 'bg-indigo-600', 'text-white', 'shadow-sm');
+              b.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            btn.classList.add('active', 'bg-indigo-600', 'text-white', 'shadow-sm');
+            btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+              panel.classList.remove('active');
+            });
+            document.getElementById(`tab-${target}`).classList.add('active');
+          });
+        });
+
+        // Save Profile Metadata
+        document.getElementById('profileForm').addEventListener('submit', e => {
+          e.preventDefault();
+          profile = {
+            company: document.getElementById('metaCompany').value.trim(),
+            domain: document.getElementById('metaDomain').value.trim(),
+            mentor: document.getElementById('metaMentor').value.trim(),
+            startDate: document.getElementById('metaStart').value,
+            endDate: document.getElementById('metaEnd').value
+          };
+          saveProfile();
+          showToast('Internship details saved!');
+        });
+
+        // Add / Edit Entry Form Submit
+        document.getElementById('entryForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const existingId = document.getElementById('entryId').value;
+          const entryData = {
+            id: existingId || `ent-${Date.now()}`,
+            date: document.getElementById('entryDate').value,
+            week: parseInt(document.getElementById('entryWeek').value, 10) || 1,
+            day: parseInt(document.getElementById('entryDay').value, 10) || 1,
+            hours: parseFloat(document.getElementById('entryHours').value) || 0,
+            status: document.getElementById('entryStatus').value,
+            tasks: document.getElementById('entryTasks').value.trim(),
+            learnings: document.getElementById('entryLearnings').value.trim(),
+            tools: document.getElementById('entryTools').value.trim()
+          };
+
+          if (existingId) {
+            const idx = entries.findIndex(item => item.id === existingId);
+            if (idx !== -1) entries[idx] = entryData;
+            showToast('Diary entry updated!');
+          } else {
+            entries.unshift(entryData);
+            showToast('New diary entry added!');
+          }
+
+          saveEntries();
+          resetEntryForm();
+          renderAll();
+        });
+
+        document.getElementById('cancelEditBtn').addEventListener('click', resetEntryForm);
+
+        // Table Edit / Delete Delegation
+        document.getElementById('entriesTableBody').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-id');
+          const action = btn.getAttribute('data-action');
+          const entry = entries.find(item => item.id === id);
+          if (!entry) return;
+
+          if (action === 'edit') {
+            document.getElementById('entryId').value = entry.id;
+            document.getElementById('entryDate').value = entry.date;
+            document.getElementById('entryWeek').value = entry.week;
+            document.getElementById('entryDay').value = entry.day;
+            document.getElementById('entryHours').value = entry.hours;
+            document.getElementById('entryStatus').value = entry.status;
+            document.getElementById('entryTasks').value = entry.tasks;
+            document.getElementById('entryLearnings').value = entry.learnings;
+            document.getElementById('entryTools').value = entry.tools;
+
+            document.getElementById('formHeading').textContent = 'Edit Diary Entry';
+            document.getElementById('saveEntryBtn').textContent = 'Update Entry';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (action === 'delete') {
+            openConfirm(
+              'Delete Diary Entry',
+              `Are you sure you want to delete the entry for ${entry.date} (Week ${entry.week}, Day ${entry.day})?`,
+              () => {
+                entries = entries.filter(item => item.id !== id);
+                saveEntries();
+                renderAll();
+                showToast('Entry deleted.');
+              }
+            );
+          }
+        });
+
+        // Search & Filter
+        document.getElementById('searchInput').addEventListener('input', renderEntries);
+        document.getElementById('filterWeek').addEventListener('change', renderEntries);
+        document.getElementById('filterStatus').addEventListener('change', renderEntries);
+        document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+          document.getElementById('searchInput').value = '';
+          document.getElementById('filterWeek').value = 'ALL';
+          document.getElementById('filterStatus').value = 'ALL';
+          renderEntries();
+        });
+
+        // Export & Print
+        document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+        document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+
+        // Restore Demo Data
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+          openConfirm(
+            'Restore Sample Data',
+            'This will replace your current local logbook entries and profile metadata with the default sample CSE internship data.',
+            () => {
+              profile = { ...defaultProfile };
+              entries = defaultEntries.map(e => ({ ...e }));
+              saveProfile();
+              saveEntries();
+              renderAll();
+              showToast('Default sample data restored!');
+            }
+          );
+        });
+
+        // Confirm Modal Buttons
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          if (typeof confirmCallback === 'function') confirmCallback();
+          closeConfirm();
+        });
+      }
+
+      // Initialize App
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
